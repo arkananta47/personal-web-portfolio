@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #060A16;
+    color: #F1F5F9;
+    transition: background-color 0.35s ease, color 0.35s ease;
+  }
+
+  html.light {
+    background-color: #F0F6FF;
+    color: #0F172A;
+  }
+
+  body {
+    background-color: transparent;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  select option {
+    background-color: #0F172A;
+    color: #F1F5F9;
+  }
+
+  html.light select option {
+    background-color: #FFFFFF;
+    color: #0F172A;
+  }
+}
+
+/* ==================== DARK & LIGHT HERO / CARD TOKENS ==================== */
+.sky-hero-bg {
+  background:
+    radial-gradient(ellipse 70% 60% at 78% 20%, rgba(56, 189, 248, 0.14), transparent 62%),
+    radial-gradient(ellipse 55% 48% at 15% 15%, rgba(129, 140, 248, 0.13), transparent 60%),
+    linear-gradient(180deg, rgba(6, 10, 22, 0.15) 0%, rgba(6, 10, 22, 0.05) 100%);
+}
+
+html.light .sky-hero-bg {
+  background:
+    radial-gradient(ellipse 70% 60% at 78% 20%, rgba(14, 165, 233, 0.14), transparent 62%),
+    radial-gradient(ellipse 55% 48% at 15% 15%, rgba(99, 102, 241, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(224, 242, 254, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+}
+
+.cosmic-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 35%, transparent 100%);
+}
+
+html.light .cosmic-grid {
+  background-image:
+    linear-gradient(rgba(2, 132, 199, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+}
+
+.cloud-card {
+  background: linear-gradient(160deg, rgba(17, 26, 48, 0.76) 0%, rgba(10, 16, 32, 0.78) 100%);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 20px 50px -28px rgba(2, 6, 23, 0.92);
+  transition: background 0.35s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+html.light .cloud-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(14, 165, 233, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 18px 42px -24px rgba(14, 116, 144, 0.22);
+}
+
+.dark-input {
+  background-color: rgba(8, 13, 27, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #F1F5F9;
+}
+
+.dark-input::placeholder {
+  color: #64748B;
+}
+
+.dark-input:focus {
+  border-color: rgba(56, 189, 248, 0.75);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+html.light .dark-input {
+  background-color: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #0F172A;
+}
+
+html.light .dark-input::placeholder {
+  color: #94A3B8;
+}
+
+/* ==================== LIGHT MODE HARMONIZATION ==================== */
+html.light .text-slate-100 { color: #0F172A; }
+html.light .text-slate-200 { color: #1E293B; }
+html.light .text-slate-300 { color: #334155; }
+html.light .text-slate-400 { color: #475569; }
+html.light .text-slate-500 { color: #64748B; }
+
+html.light .text-sky-200,
+html.light .text-sky-300,
+html.light .text-sky-400 { color: #0284C7; }
+html.light .text-amber-200,
+html.light .text-amber-300 { color: #B45309; }
+html.light .text-emerald-200,
+html.light .text-emerald-300 { color: #047857; }
+html.light .text-indigo-300 { color: #4338CA; }
+html.light .text-rose-200,
+html.light .text-rose-300 { color: #BE123C; }
+html.light .text-pink-300 { color: #BE185D; }
+html.light .text-fuchsia-300 { color: #A21CAF; }
+html.light .text-teal-300 { color: #0F766E; }
+html.light .text-lime-300 { color: #4D7C0F; }
+html.light .text-violet-300 { color: #6D28D9; }
+html.light .text-purple-300 { color: #7E22CE; }
+html.light .text-cyan-300 { color: #0E7490; }
+
+html.light .border-sky-400\/25,
+html.light .border-sky-400\/30,
+html.light .border-sky-400\/35 { border-color: rgba(2, 132, 199, 0.42); }
+html.light .border-indigo-400\/20,
+html.light .border-indigo-400\/30 { border-color: rgba(79, 70, 229, 0.35); }
+html.light .border-amber-400\/25,
+html.light .border-amber-400\/35,
+html.light .border-amber-400\/40 { border-color: rgba(217, 119, 6, 0.42); }
+
+html.light .bg-\[\#0B1120\],
+html.light .bg-\[\#0B1120\]\/70,
+html.light .bg-\[\#0B1120\]\/60 { background-color: rgba(240, 246, 255, 0.85); }
+html.light .bg-\[\#080D18\]\/75 { background-color: rgba(248, 251, 255, 0.72); }
+html.light .bg-\[\#0F172A\] { background-color: #FFFFFF; }
+html.light .bg-slate-900,
+html.light .bg-slate-900\/75,
+html.light .bg-slate-900\/70,
+html.light .bg-slate-900\/60,
+html.light .bg-slate-900\/50,
+html.light .bg-slate-900\/40,
+html.light .bg-slate-900\/30 { background-color: rgba(255, 255, 255, 0.78); }
+html.light .bg-slate-950,
+html.light .bg-slate-950\/75,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/90 { background-color: rgba(241, 245, 249, 0.92); }
+html.light .bg-slate-800\/90,
+html.light .bg-slate-800\/70,
+html.light .bg-slate-800\/60,
+html.light .bg-slate-800\/40 { background-color: rgba(226, 232, 240, 0.72); }
+
+html.light .border-slate-800,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80,
+html.light .border-slate-800\/70,
+html.light .border-slate-800\/60,
+html.light .border-slate-700,
+html.light .border-slate-700\/80 { border-color: rgba(148, 163, 184, 0.34); }
+html.light .border-\[\#0F172A\] { border-color: #FFFFFF; }
+html.light .divide-slate-800\/80 > :not(:first-child),
+html.light .divide-slate-800 > :not(:first-child) { border-color: rgba(148, 163, 184, 0.28); }
+html.light .before\:bg-slate-800::before { background-color: rgba(148, 163, 184, 0.45); }
+
+html.light .from-slate-100.via-sky-200.to-indigo-300 {
+  background-image: linear-gradient(to right, #0F172A, #0284C7, #4F46E5);
+}
+
+/* ==================== SCROLL REVEAL & ANIMATIONS ==================== */
+.reveal {
+  opacity: 0;
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-up { transform: translate3d(0, 38px, 0); }
+.reveal-left { transform: translate3d(-42px, 0, 0); }
+.reveal-right { transform: translate3d(42px, 0, 0); }
+.reveal-scale { transform: scale(0.93) translate3d(0, 22px, 0); }
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(1.2deg); }
+}
+
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes nebulaDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(28px, -22px, 0) scale(1.08); }
+}
+
+@keyframes shimmerShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes navDrop {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-float-slow { animation: floatSlow 6.5s ease-in-out infinite; }
+.animate-orbit-slow { animation: orbitSpin 36s linear infinite; }
+.animate-orbit-reverse { animation: orbitSpin 28s linear infinite reverse; }
+.animate-nebula { animation: nebulaDrift 16s ease-in-out infinite; }
+.animate-shimmer-text { background-size: 220% 220%; animation: shimmerShift 7s ease-in-out infinite; }
+.animate-fade-up { animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-nav-drop { animation: navDrop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .animate-float-slow,
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-nebula,
+  .animate-shimmer-text,
+  .animate-fade-up,
+  .animate-nav-drop { animation: none !important; }
+}

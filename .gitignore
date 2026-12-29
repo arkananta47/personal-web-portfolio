@@ -1,0 +1,35 @@
+# Environment variables & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+*.pem
+*.key
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+backend/.venv/
+.venv/
+*.sqlite
+*.db
+backend/uploads/
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
