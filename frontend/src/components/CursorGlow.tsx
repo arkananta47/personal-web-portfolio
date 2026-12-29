@@ -7,7 +7,7 @@ export function CursorGlow() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches) {
+    if (window.matchMedia('(pointer: coarse)').matches) {
       el.style.display = 'none';
       return;
     }

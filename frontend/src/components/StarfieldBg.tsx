@@ -62,7 +62,6 @@ export function StarfieldBg() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -220,7 +219,7 @@ export function StarfieldBg() {
     };
 
     const draw = (now: number) => {
-      const dt = Math.min(48, now - lastTime);
+      const dt = Math.max(0, Math.min(48, now - lastTime));
       lastTime = now;
       const isLight = themeRef.current === 'light';
       const palette = isLight ? LIGHT_GALAXY_COLORS : DARK_GALAXY_COLORS;
@@ -250,9 +249,7 @@ export function StarfieldBg() {
       ctx.arc(cx, cy, maxCoreR, 0, Math.PI * 2);
       ctx.fill();
 
-      if (!prefersReduced) {
-        globalRotation += dt * 0.00006;
-      }
+      globalRotation += dt * 0.00006;
 
       // Rotating elliptical orbit guide rings (subtle in both modes)
       ctx.save();
@@ -262,10 +259,12 @@ export function StarfieldBg() {
       ctx.lineWidth = 1;
       ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.18)' : 'rgba(125, 211, 252, 0.12)';
       for (const frac of [0.22, 0.42]) {
-        ctx.beginPath();
+        ctx.save();
         ctx.rotate(globalRotation * (frac === 0.22 ? 1.2 : -0.8));
+        ctx.beginPath();
         ctx.arc(0, 0, Math.max(width, height) * frac, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       }
       ctx.setLineDash([]);
       ctx.restore();
@@ -274,15 +273,13 @@ export function StarfieldBg() {
       const tiltY = 0.62;
       for (let i = 0; i < galaxyStars.length; i++) {
         const s = galaxyStars[i];
-        const ang = s.angle + globalRotation + (prefersReduced ? 0 : now * s.speed * 0.15);
+        const ang = s.angle + globalRotation + now * s.speed * 0.15;
         const px = cx + Math.cos(ang) * s.distance;
         const py = cy + Math.sin(ang) * s.distance * tiltY;
 
         if (px < -10 || px > width + 10 || py < -10 || py > height + 10) continue;
 
-        const twinkle = prefersReduced
-          ? 1
-          : 0.58 + 0.42 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
+        const twinkle = 0.58 + 0.42 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
         const alpha = (isLight ? s.alpha * 0.68 : s.alpha) * twinkle;
 
         ctx.globalAlpha = Math.min(1, alpha);
@@ -296,16 +293,12 @@ export function StarfieldBg() {
       const scrollY = window.scrollY;
       for (let i = 0; i < bgStars.length; i++) {
         const s = bgStars[i];
-        if (!prefersReduced) {
-          s.y += s.speedY * dt;
-          if (s.y < -6) s.y = height + 6;
-        }
+        s.y += s.speedY * dt;
+        if (s.y < -6) s.y = height + 6;
         let drawY = (s.y - scrollY * (0.04 + s.depth * 0.09)) % height;
         if (drawY < 0) drawY += height;
 
-        const twinkle = prefersReduced
-          ? 1
-          : 0.52 + 0.48 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
+        const twinkle = 0.52 + 0.48 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
         const alpha = Math.min(1, (isLight ? s.alpha * 0.65 : s.alpha) * twinkle);
         const color = palette[i % palette.length];
 
@@ -323,33 +316,31 @@ export function StarfieldBg() {
       // Gliding paper airplanes with delicate dashed trails
       for (let i = 0; i < planes.length; i++) {
         const p = planes[i];
-        if (!prefersReduced) {
-          p.x += p.vx * dt;
-          p.y += (p.vy + Math.sin(now * 0.0014 + p.bobPhase) * 0.014) * dt;
+        p.x += p.vx * dt;
+        p.y += (p.vy + Math.sin(now * 0.0014 + p.bobPhase) * 0.014) * dt;
 
-          // Wrap cleanly around screen edges
-          if (p.vx > 0 && p.x > width + 50) {
-            p.x = -50;
-            p.y = height * (0.18 + Math.random() * 0.55);
-            p.trail = [];
-          } else if (p.vx < 0 && p.x < -50) {
-            p.x = width + 50;
-            p.y = height * (0.25 + Math.random() * 0.55);
-            p.trail = [];
-          }
-          if (p.y < -40) {
-            p.y = height + 30;
-            p.trail = [];
-          }
+        // Wrap cleanly around screen edges
+        if (p.vx > 0 && p.x > width + 50) {
+          p.x = -50;
+          p.y = height * (0.18 + Math.random() * 0.55);
+          p.trail = [];
+        } else if (p.vx < 0 && p.x < -50) {
+          p.x = width + 50;
+          p.y = height * (0.25 + Math.random() * 0.55);
+          p.trail = [];
+        }
+        if (p.y < -40) {
+          p.y = height + 30;
+          p.trail = [];
+        }
 
-          if (p.trail.length === 0) {
+        if (p.trail.length === 0) {
+          p.trail.push({ x: p.x, y: p.y });
+        } else {
+          const last = p.trail[p.trail.length - 1];
+          if (Math.hypot(p.x - last.x, p.y - last.y) > 8) {
             p.trail.push({ x: p.x, y: p.y });
-          } else {
-            const last = p.trail[p.trail.length - 1];
-            if (Math.hypot(p.x - last.x, p.y - last.y) > 8) {
-              p.trail.push({ x: p.x, y: p.y });
-              if (p.trail.length > 26) p.trail.shift();
-            }
+            if (p.trail.length > 26) p.trail.shift();
           }
         }
 
@@ -374,49 +365,45 @@ export function StarfieldBg() {
       }
 
       // Shooting stars — visible in BOTH Dark Mode and Light Mode
-      if (!prefersReduced) {
-        if (now >= nextShooterAt && shooters.length < 2) {
-          spawnShooter();
-          nextShooterAt = now + 3200 + Math.random() * 3600;
-        }
-        shooters = shooters.filter((sh) => {
-          sh.life += dt;
-          sh.x += sh.vx * dt;
-          sh.y += sh.vy * dt;
-          const t = sh.life / sh.maxLife;
-          if (t >= 1) return false;
-          const fade = t < 0.2 ? t / 0.2 : Math.max(0, 1 - (t - 0.2) / 0.8);
-          const norm = Math.hypot(sh.vx, sh.vy);
-          const tailX = sh.x - (sh.vx / norm) * sh.length;
-          const tailY = sh.y - (sh.vy / norm) * sh.length;
-
-          const grad = ctx.createLinearGradient(sh.x, sh.y, tailX, tailY);
-          if (isLight) {
-            grad.addColorStop(0, `rgba(2, 132, 199, ${0.85 * fade})`);
-            grad.addColorStop(0.45, `rgba(79, 70, 229, ${0.42 * fade})`);
-            grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          } else {
-            grad.addColorStop(0, `rgba(224, 242, 254, ${0.92 * fade})`);
-            grad.addColorStop(0.45, `rgba(125, 211, 252, ${0.44 * fade})`);
-            grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          }
-
-          ctx.globalAlpha = 1;
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = isLight ? 1.85 : 1.75;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(sh.x, sh.y);
-          ctx.lineTo(tailX, tailY);
-          ctx.stroke();
-          return true;
-        });
+      if (now >= nextShooterAt && shooters.length < 2) {
+        spawnShooter();
+        nextShooterAt = now + 3200 + Math.random() * 3600;
       }
+      shooters = shooters.filter((sh) => {
+        sh.life += dt;
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        const t = sh.life / sh.maxLife;
+        if (t >= 1) return false;
+        const fade = t < 0.2 ? t / 0.2 : Math.max(0, 1 - (t - 0.2) / 0.8);
+        const norm = Math.hypot(sh.vx, sh.vy);
+        const tailX = sh.x - (sh.vx / norm) * sh.length;
+        const tailY = sh.y - (sh.vy / norm) * sh.length;
+
+        const grad = ctx.createLinearGradient(sh.x, sh.y, tailX, tailY);
+        if (isLight) {
+          grad.addColorStop(0, `rgba(2, 132, 199, ${0.85 * fade})`);
+          grad.addColorStop(0.45, `rgba(79, 70, 229, ${0.42 * fade})`);
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        } else {
+          grad.addColorStop(0, `rgba(224, 242, 254, ${0.92 * fade})`);
+          grad.addColorStop(0.45, `rgba(125, 211, 252, ${0.44 * fade})`);
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = isLight ? 1.85 : 1.75;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sh.x, sh.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+        return true;
+      });
 
       ctx.globalAlpha = 1;
-      if (!prefersReduced) {
-        rafId = window.requestAnimationFrame(draw);
-      }
+      rafId = window.requestAnimationFrame(draw);
     };
 
     resize();

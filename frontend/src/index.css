@@ -241,15 +241,3 @@ html.light .from-slate-100.via-sky-200.to-indigo-300 {
 .animate-shimmer-text { background-size: 220% 220%; animation: shimmerShift 7s ease-in-out infinite; }
 .animate-fade-up { animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-nav-drop { animation: navDrop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .animate-float-slow,
-  .animate-orbit-slow,
-  .animate-orbit-reverse,
-  .animate-nebula,
-  .animate-shimmer-text,
-  .animate-fade-up,
-  .animate-nav-drop { animation: none !important; }
-}

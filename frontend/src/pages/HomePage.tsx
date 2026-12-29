@@ -77,8 +77,6 @@ export function HomePage({ profile, profileError, onRetryProfile }: HomePageProp
 
   // Smooth scroll-linked parallax for the hero artwork
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
     let rafId = 0;
     const onScroll = () => {
       if (!rafId) {
