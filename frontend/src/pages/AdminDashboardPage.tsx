@@ -174,7 +174,7 @@ export function AdminDashboardPage({
     movedId: movedProjectId,
     savingOrder: reorderingProjects,
     move: handleReorderProjects,
-  } = useSmoothReorder(projects, persistProjectOrder, handleProjectOrderError);
+  } = useSmoothReorder(projects, persistProjectOrder, handleProjectOrderError, setProjects);
 
   const [saving, setSaving] = useState(false);
 
@@ -699,16 +699,32 @@ export function AdminDashboardPage({
 
           {/* ==================== LINKEDIN-STYLE SECTIONS ==================== */}
           {activeTab === 'experiences' && (
-            <ExperienceManager items={experiences} onRefresh={loadAll} />
+            <ExperienceManager
+              items={experiences}
+              onRefresh={loadAll}
+              onOrderChange={setExperiences}
+            />
           )}
           {activeTab === 'educations' && (
-            <EducationManager items={educations} onRefresh={loadAll} />
+            <EducationManager
+              items={educations}
+              onRefresh={loadAll}
+              onOrderChange={setEducations}
+            />
           )}
           {activeTab === 'certifications' && (
-            <CertificationManager items={certifications} onRefresh={loadAll} />
+            <CertificationManager
+              items={certifications}
+              onRefresh={loadAll}
+              onOrderChange={setCertifications}
+            />
           )}
           {activeTab === 'achievements' && (
-            <AchievementManager items={achievements} onRefresh={loadAll} />
+            <AchievementManager
+              items={achievements}
+              onRefresh={loadAll}
+              onOrderChange={setAchievements}
+            />
           )}
 
           {/* ==================== PROJECTS TAB ==================== */}

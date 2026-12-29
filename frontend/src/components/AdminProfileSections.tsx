@@ -46,9 +46,11 @@ const emptyExp: ExperiencePayload = {
 export function ExperienceManager({
   items,
   onRefresh,
+  onOrderChange,
 }: {
   items: Experience[];
   onRefresh: () => Promise<void>;
+  onOrderChange?: (nextItems: Experience[]) => void;
 }) {
   const { showToast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
@@ -77,7 +79,7 @@ export function ExperienceManager({
     movedId,
     savingOrder: reordering,
     move: handleReorder,
-  } = useSmoothReorder(items, persistExpOrder, handleExpOrderError);
+  } = useSmoothReorder(items, persistExpOrder, handleExpOrderError, onOrderChange);
 
   const handleSelectFile = (e: ChangeEvent<HTMLInputElement>, target: 'logo' | 'photo') => {
     const file = e.target.files?.[0];
@@ -548,9 +550,11 @@ const emptyEdu: EducationPayload = {
 export function EducationManager({
   items,
   onRefresh,
+  onOrderChange,
 }: {
   items: Education[];
   onRefresh: () => Promise<void>;
+  onOrderChange?: (nextItems: Education[]) => void;
 }) {
   const { showToast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
@@ -576,7 +580,7 @@ export function EducationManager({
     movedId,
     savingOrder: reordering,
     move: handleReorder,
-  } = useSmoothReorder(items, persistEduOrder, handleEduOrderError);
+  } = useSmoothReorder(items, persistEduOrder, handleEduOrderError, onOrderChange);
 
   const handleLogoSelected = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -937,9 +941,11 @@ const emptyCert: CertificationPayload = {
 export function CertificationManager({
   items,
   onRefresh,
+  onOrderChange,
 }: {
   items: Certification[];
   onRefresh: () => Promise<void>;
+  onOrderChange?: (nextItems: Certification[]) => void;
 }) {
   const { showToast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
@@ -960,7 +966,7 @@ export function CertificationManager({
     movedId,
     savingOrder: reordering,
     move: handleReorder,
-  } = useSmoothReorder(items, persistCertOrder, handleCertOrderError);
+  } = useSmoothReorder(items, persistCertOrder, handleCertOrderError, onOrderChange);
 
   const openNew = () => {
     setEditingId(null);
@@ -1172,9 +1178,11 @@ const emptyAward: AchievementPayload = {
 export function AchievementManager({
   items,
   onRefresh,
+  onOrderChange,
 }: {
   items: Achievement[];
   onRefresh: () => Promise<void>;
+  onOrderChange?: (nextItems: Achievement[]) => void;
 }) {
   const { showToast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
@@ -1195,7 +1203,7 @@ export function AchievementManager({
     movedId,
     savingOrder: reordering,
     move: handleReorder,
-  } = useSmoothReorder(items, persistAchOrder, handleAchOrderError);
+  } = useSmoothReorder(items, persistAchOrder, handleAchOrderError, onOrderChange);
 
   const openNew = () => {
     setEditingId(null);

@@ -14,12 +14,13 @@ interface Identifiable {
 
 /**
  * Provides smooth FLIP (First, Last, Invert, Play) reordering animation
- * with instant optimistic UI updates and automatic rollback on failure.
+ * with instant optimistic UI updates, parent sync, and rollback on failure.
  */
 export function useSmoothReorder<T extends Identifiable>(
   sourceItems: T[],
   persistOrder: (ids: number[]) => Promise<void>,
   onError?: (err: unknown) => void,
+  onReordered?: (nextItems: T[]) => void,
 ) {
   const [items, setItems] = useState<T[]>(sourceItems);
   const [movedId, setMovedId] = useState<number | null>(null);
@@ -27,14 +28,31 @@ export function useSmoothReorder<T extends Identifiable>(
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const prevTopsRef = useRef<Map<number, number>>(new Map());
+  const lastSourceRef = useRef<T[]>(sourceItems);
+  const savingRef = useRef(false);
   const clearHighlightTimer = useRef<number | null>(null);
+  const cleanupTimersRef = useRef<Map<number, number>>(new Map());
 
-  // Sync whenever parent refreshes data from API (ignoring stale updates during reorder)
+  // Sync only when parent actually delivers a new sourceItems array reference
+  // (never when savingOrder toggles back to false, which caused the snap-back bug).
   useEffect(() => {
-    if (!savingOrder) {
-      setItems(sourceItems);
+    if (sourceItems !== lastSourceRef.current) {
+      lastSourceRef.current = sourceItems;
+      if (!savingRef.current) {
+        setItems(sourceItems);
+      }
     }
-  }, [sourceItems, savingOrder]);
+  }, [sourceItems]);
+
+  useEffect(() => {
+    return () => {
+      if (clearHighlightTimer.current) {
+        window.clearTimeout(clearHighlightTimer.current);
+      }
+      cleanupTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      cleanupTimersRef.current.clear();
+    };
+  }, []);
 
   // FLIP animation runs synchronously right after DOM reorder
   useLayoutEffect(() => {
@@ -54,6 +72,9 @@ export function useSmoothReorder<T extends Identifiable>(
       const deltaY = oldTop - newTop;
       if (Math.abs(deltaY) < 1) return;
 
+      const prevTimer = cleanupTimersRef.current.get(id);
+      if (prevTimer) window.clearTimeout(prevTimer);
+
       el.style.transition = 'none';
       el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
       el.style.zIndex = id === movedId ? '10' : '1';
@@ -64,10 +85,13 @@ export function useSmoothReorder<T extends Identifiable>(
       el.style.transition = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
       el.style.transform = 'translate3d(0, 0, 0)';
 
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
         el.style.zIndex = '';
         el.style.transition = '';
+        el.style.transform = '';
+        cleanupTimersRef.current.delete(id);
       }, 450);
+      cleanupTimersRef.current.set(id, timerId);
     });
 
     prevTopsRef.current = new Map();
@@ -75,6 +99,7 @@ export function useSmoothReorder<T extends Identifiable>(
 
   const move = useCallback(
     async (index: number, direction: -1 | 1) => {
+      if (savingRef.current) return;
       const nextIndex = index + direction;
       if (nextIndex < 0 || nextIndex >= items.length) return;
 
@@ -93,6 +118,7 @@ export function useSmoothReorder<T extends Identifiable>(
       const [moved] = next.splice(index, 1);
       next.splice(nextIndex, 0, moved);
 
+      savingRef.current = true;
       setMovedId(moved.id);
       setItems(next);
       setSavingOrder(true);
@@ -106,15 +132,19 @@ export function useSmoothReorder<T extends Identifiable>(
 
       try {
         await persistOrder(next.map((x) => x.id));
+        // Keep parent state in sync so switching tabs or subsequent renders keep this order
+        lastSourceRef.current = next;
+        onReordered?.(next);
       } catch (err) {
         // Revert smoothly on error
         setItems(snapshot);
         onError?.(err);
       } finally {
+        savingRef.current = false;
         setSavingOrder(false);
       }
     },
-    [items, persistOrder, onError],
+    [items, persistOrder, onError, onReordered],
   );
 
   return { items, containerRef, movedId, savingOrder, move };

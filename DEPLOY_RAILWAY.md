@@ -58,9 +58,10 @@ Klik service aplikasi (bukan Postgres), buka tab **Variables**, lalu tambahkan v
 
 ## Langkah 5 — Deploy & Generate Domain Publik
 
-1. Klik **Deploy** (atau tunggu auto-deploy selesai).
-2. Setelah status service **Active**, buka tab **Settings** → **Networking** → klik **Generate Domain**.
-3. Verifikasi endpoint setelah domain aktif:
+1. *(Opsional tapi disarankan untuk foto upload)* Tambahkan **Persistent Volume** lewat Dashboard Railway pada service `personal-web-portfolio` (klik kanan canvas / **+ Create → Volume**, pilih attach ke service `personal-web-portfolio`, lalu set **Mount Path** ke **`/app/backend/uploads`**). Volume ini memastikan foto profil, banner, logo SMA/ITS, proyek, dan kegiatan yang di-upload tetap tersimpan saat redeploy.
+2. Klik **Deploy** (atau tunggu auto-deploy selesai).
+3. Setelah status service **Active**, buka tab **Settings** → **Networking** → klik **Generate Domain**.
+4. Verifikasi endpoint setelah domain aktif:
    - Website utama: `https://DOMAIN_KAMU/`
    - Health check API & DB: `https://DOMAIN_KAMU/api/health`
    - Dokumentasi API: `https://DOMAIN_KAMU/docs`
