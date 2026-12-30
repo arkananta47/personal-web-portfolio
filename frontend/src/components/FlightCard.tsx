@@ -4,15 +4,15 @@ import {
   BarChart3,
   Calendar,
   Database,
-  ExternalLink,
   Eye,
-  Github,
+  Images,
   LineChart,
   Sparkles,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { formatReleaseDate, formatViewCount } from '../lib/format';
+import { PlatformIcon, collectProjectLinks } from '../lib/platforms';
 import type { Project } from '../types';
 
 interface FlightCardProps {
@@ -68,6 +68,10 @@ export function FlightCard({ project, onSelect }: FlightCardProps) {
   const statusClass =
     statusStyles[project.status] ?? 'bg-sky-500/15 text-sky-300 border-sky-400/30';
   const releasedLabel = formatReleaseDate(project.created_at);
+  const resolvedLinks = collectProjectLinks(project);
+  const visibleLinks = resolvedLinks.slice(0, 4);
+  const extraLinkCount = resolvedLinks.length - visibleLinks.length;
+  const galleryCount = project.gallery?.length ?? 0;
 
   return (
     <>
@@ -140,43 +144,52 @@ export function FlightCard({ project, onSelect }: FlightCardProps) {
             )}
           </div>
 
-          {/* Released date & View count metadata */}
+          {/* Released date, photos & View count metadata */}
           <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3 w-3 text-sky-400/80" />
               {releasedLabel ? `Released ${releasedLabel}` : project.year}
             </span>
-            <span className="inline-flex items-center gap-1 font-mono" title="Views">
-              <Eye className="h-3 w-3 text-slate-400" />
-              {formatViewCount(project.view_count)}
-            </span>
+            <div className="flex items-center gap-2.5">
+              {galleryCount > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 font-mono text-amber-300/90"
+                  title={`${galleryCount} extra photo${galleryCount > 1 ? 's' : ''}`}
+                >
+                  <Images className="h-3 w-3" />
+                  {galleryCount}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 font-mono" title="Views">
+                <Eye className="h-3 w-3 text-slate-400" />
+                {formatViewCount(project.view_count)}
+              </span>
+            </div>
           </div>
 
-          <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-800/80 pt-4 mt-3">
-            <div className="flex items-center gap-2">
-              {project.live_url && (
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {visibleLinks.map((link) => (
                 <a
-                  href={project.live_url}
+                  key={link.url}
+                  href={link.url}
                   target="_blank"
                   rel="noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-300 hover:border-sky-400/50 hover:text-sky-300 transition"
-                  title="Dashboard / Report"
+                  title={`${link.label} (${link.platform.name})`}
+                  aria-label={`${link.label} (${link.platform.name})`}
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <PlatformIcon url={link.url} className="h-3.5 w-3.5" />
                 </a>
-              )}
-              {project.repo_url && (
-                <a
-                  href={project.repo_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-300 hover:border-sky-400/50 hover:text-sky-300 transition"
-                  title="Repository / Notebook"
+              ))}
+              {extraLinkCount > 0 && (
+                <span
+                  className="inline-flex h-8 items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/70 px-2 font-mono text-[10px] font-semibold text-slate-400"
+                  title={`${extraLinkCount} more link${extraLinkCount > 1 ? 's' : ''}`}
                 >
-                  <Github className="h-3.5 w-3.5" />
-                </a>
+                  +{extraLinkCount}
+                </span>
               )}
             </div>
 

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  ArrowDown,
+  ArrowUp,
   BadgeCheck,
   Briefcase,
   CalendarDays,
@@ -8,6 +10,8 @@ import {
   FolderKanban,
   GraduationCap,
   ImagePlus,
+  Images,
+  Link2,
   LogOut,
   Pencil,
   Plus,
@@ -29,6 +33,7 @@ import { ReorderButtons, ReorderItem, useSmoothReorder } from '../components/Reo
 import { useToast } from '../components/Toast';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { PlatformIcon, detectPlatform } from '../lib/platforms';
 import type {
   Achievement,
   Activity,
@@ -72,7 +77,9 @@ const emptyProject: ProjectPayload = {
   tech_stack: [],
   live_url: '',
   repo_url: '',
+  links: [],
   image_url: '',
+  gallery: [],
   featured: false,
   year: String(new Date().getFullYear()),
   status: 'Completed',
@@ -147,6 +154,7 @@ export function AdminDashboardPage({
   const [projectForm, setProjectForm] = useState<ProjectPayload>(emptyProject);
   const [techStackText, setTechStackText] = useState('');
   const [uploadingProjectImage, setUploadingProjectImage] = useState(false);
+  const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
   // Activity form state
   const [editingActivityId, setEditingActivityId] = useState<number | null>(null);
@@ -158,7 +166,8 @@ export function AdminDashboardPage({
   const [editorState, setEditorState] = useState<{
     file?: File | null;
     sourceUrl?: string | null;
-    target: 'avatar' | 'banner' | 'project' | 'activity';
+    target: 'avatar' | 'banner' | 'project' | 'projectGallery' | 'activity';
+    galleryIndex?: number;
   } | null>(null);
 
   const persistProjectOrder = useCallback(async (ids: number[]) => {
@@ -233,7 +242,11 @@ export function AdminDashboardPage({
   const openEditProject = (project: Project) => {
     setEditingProjectId(project.id);
     const { id: _id, created_at: _c, updated_at: _u, ...rest } = project;
-    setProjectForm(rest);
+    setProjectForm({
+      ...rest,
+      links: Array.isArray(rest.links) ? rest.links : [],
+      gallery: Array.isArray(rest.gallery) ? rest.gallery : [],
+    });
     setTechStackText(rest.tech_stack.join(', '));
     setProjectFormOpen(true);
   };
@@ -247,6 +260,12 @@ export function AdminDashboardPage({
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
+      links: (projectForm.links ?? [])
+        .map((l) => ({ label: l.label.trim(), url: l.url.trim() }))
+        .filter((l) => l.url.length > 0),
+      gallery: (projectForm.gallery ?? [])
+        .map((g) => ({ image_url: g.image_url.trim(), caption: g.caption.trim() }))
+        .filter((g) => g.image_url.length > 0),
     };
     try {
       if (editingProjectId) {
@@ -278,16 +297,18 @@ export function AdminDashboardPage({
 
   const handleSelectImage = (
     e: ChangeEvent<HTMLInputElement>,
-    target: 'avatar' | 'banner' | 'project' | 'activity',
+    target: 'avatar' | 'banner' | 'project' | 'projectGallery' | 'activity',
+    galleryIndex?: number,
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setEditorState({ file, target });
+    setEditorState({ file, target, galleryIndex });
     e.target.value = '';
   };
 
   const handleEditedImageSave = async (editedFile: File) => {
     const target = editorState?.target;
+    const galleryIndex = editorState?.galleryIndex;
     setEditorState(null);
     if (!target) return;
 
@@ -331,6 +352,28 @@ export function AdminDashboardPage({
         showToast(err instanceof Error ? err.message : 'Image upload failed', 'error');
       } finally {
         setUploadingProjectImage(false);
+      }
+      return;
+    }
+
+    if (target === 'projectGallery') {
+      setUploadingGalleryImage(true);
+      try {
+        const result = await api.uploadProjectImage(editedFile);
+        setProjectForm((prev) => {
+          const list = [...(prev.gallery ?? [])];
+          if (galleryIndex !== undefined && list[galleryIndex]) {
+            list[galleryIndex] = { ...list[galleryIndex], image_url: result.url };
+          } else {
+            list.push({ image_url: result.url, caption: '' });
+          }
+          return { ...prev, gallery: list };
+        });
+        showToast(galleryIndex !== undefined ? 'Photo updated' : 'Photo added to gallery');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Gallery upload failed', 'error');
+      } finally {
+        setUploadingGalleryImage(false);
       }
       return;
     }
@@ -838,27 +881,137 @@ export function AdminDashboardPage({
                     />
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className={labelCls}>Dashboard / Report URL</label>
-                      <input
-                        className={inputCls}
-                        value={projectForm.live_url}
-                        onChange={(e) =>
-                          setProjectForm({ ...projectForm, live_url: e.target.value })
+                  {/* Links & Resources with automatic platform icon detection */}
+                  <div className="rounded-2xl border border-slate-800 bg-[#0B1120]/60 p-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <label className={`${labelCls} inline-flex items-center gap-1.5`}>
+                          <Link2 className="h-3.5 w-3.5 text-sky-400" /> Project Links &amp; Resources
+                        </label>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Paste any URL (GitHub, Google Drive, Colab, Kaggle, Power BI, Tableau, Slides, YouTube, PDF, etc.) — the logo automatically matches the platform.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProjectForm((prev) => ({
+                            ...prev,
+                            links: [...(prev.links ?? []), { label: '', url: '' }],
+                          }))
                         }
-                      />
+                        className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Link
+                      </button>
                     </div>
-                    <div>
-                      <label className={labelCls}>Repository / Notebook URL</label>
-                      <input
-                        className={inputCls}
-                        value={projectForm.repo_url}
-                        onChange={(e) =>
-                          setProjectForm({ ...projectForm, repo_url: e.target.value })
-                        }
-                      />
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                          <span>Primary Link 1 (Dashboard / Report / Drive)</span>
+                          {projectForm.live_url && (
+                            <span className="inline-flex items-center gap-1 text-sky-300">
+                              <PlatformIcon url={projectForm.live_url} className="h-3.5 w-3.5" />
+                              {detectPlatform(projectForm.live_url).name}
+                            </span>
+                          )}
+                        </label>
+                        <div className="relative mt-1">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                            <PlatformIcon url={projectForm.live_url} className="h-4 w-4" />
+                          </span>
+                          <input
+                            className="w-full rounded-xl dark-input py-2.5 pl-9 pr-3.5 text-sm"
+                            value={projectForm.live_url}
+                            onChange={(e) =>
+                              setProjectForm({ ...projectForm, live_url: e.target.value })
+                            }
+                            placeholder="https://drive.google.com/... or Power BI / Looker URL"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                          <span>Primary Link 2 (Repository / Notebook)</span>
+                          {projectForm.repo_url && (
+                            <span className="inline-flex items-center gap-1 text-sky-300">
+                              <PlatformIcon url={projectForm.repo_url} className="h-3.5 w-3.5" />
+                              {detectPlatform(projectForm.repo_url).name}
+                            </span>
+                          )}
+                        </label>
+                        <div className="relative mt-1">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                            <PlatformIcon url={projectForm.repo_url} className="h-4 w-4" />
+                          </span>
+                          <input
+                            className="w-full rounded-xl dark-input py-2.5 pl-9 pr-3.5 text-sm"
+                            value={projectForm.repo_url}
+                            onChange={(e) =>
+                              setProjectForm({ ...projectForm, repo_url: e.target.value })
+                            }
+                            placeholder="https://github.com/... or Colab / Kaggle URL"
+                          />
+                        </div>
+                      </div>
                     </div>
+
+                    {(projectForm.links ?? []).length > 0 && (
+                      <div className="space-y-2.5 border-t border-slate-800/80 pt-3">
+                        <p className="text-[11px] font-medium text-slate-400">Additional Links</p>
+                        {(projectForm.links ?? []).map((linkItem, idx) => {
+                          const meta = detectPlatform(linkItem.url);
+                          return (
+                            <div
+                              key={idx}
+                              className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 sm:flex-row sm:items-center"
+                            >
+                              <div
+                                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${meta.badgeClass}`}
+                                title={`Detected platform: ${meta.name}`}
+                              >
+                                <PlatformIcon url={linkItem.url} className="h-4 w-4" />
+                              </div>
+                              <input
+                                className="w-full sm:w-44 rounded-lg dark-input px-3 py-2 text-xs"
+                                value={linkItem.label}
+                                onChange={(e) => {
+                                  const next = [...(projectForm.links ?? [])];
+                                  next[idx] = { ...next[idx], label: e.target.value };
+                                  setProjectForm({ ...projectForm, links: next });
+                                }}
+                                placeholder={`Label (${meta.defaultLabel})`}
+                              />
+                              <input
+                                className="w-full flex-1 rounded-lg dark-input px-3 py-2 text-xs"
+                                value={linkItem.url}
+                                onChange={(e) => {
+                                  const next = [...(projectForm.links ?? [])];
+                                  next[idx] = { ...next[idx], url: e.target.value };
+                                  setProjectForm({ ...projectForm, links: next });
+                                }}
+                                placeholder="https://drive.google.com/..., colab, kaggle, slides..."
+                              />
+                              <span className="hidden lg:inline-flex shrink-0 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[10px] font-medium text-slate-400">
+                                {meta.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = (projectForm.links ?? []).filter((_, i) => i !== idx);
+                                  setProjectForm({ ...projectForm, links: next });
+                                }}
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-400/30 text-rose-300 hover:bg-rose-500/10 cursor-pointer self-end sm:self-auto"
+                                aria-label="Remove link"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* Project preview image upload + URL + live preview */}
@@ -917,6 +1070,178 @@ export function AdminDashboardPage({
                     )}
                   </div>
 
+                  {/* Additional Photos: Achievements, Lecturer Recognition, Documentation */}
+                  <div className="rounded-2xl border border-slate-800 bg-[#0B1120]/60 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <label className={`${labelCls} inline-flex items-center gap-1.5`}>
+                          <Images className="h-3.5 w-3.5 text-amber-300" />
+                          Additional Photos &amp; Recognition ({(projectForm.gallery ?? []).length})
+                        </label>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Add certificates, award photos, lecturer appreciation screenshots, or extra dashboard views with captions.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProjectForm((prev) => ({
+                              ...prev,
+                              gallery: [...(prev.gallery ?? []), { image_url: '', caption: '' }],
+                            }))
+                          }
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-700 px-3 py-1 text-xs font-medium text-slate-200 hover:border-sky-400/50 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Add URL
+                        </button>
+                        <label className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/20 cursor-pointer">
+                          <ImagePlus className="h-3.5 w-3.5" />
+                          {uploadingGalleryImage ? 'Uploading...' : 'Upload Photo'}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => handleSelectImage(e, 'projectGallery')}
+                            disabled={uploadingGalleryImage}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {(projectForm.gallery ?? []).length > 0 && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {(projectForm.gallery ?? []).map((photo, idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-col gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3"
+                          >
+                            {photo.image_url ? (
+                              <div className="relative overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+                                <img
+                                  src={photo.image_url}
+                                  alt={photo.caption || `Gallery photo ${idx + 1}`}
+                                  className="h-36 w-full object-cover"
+                                />
+                                <div className="absolute right-2 top-2 flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditorState({
+                                        sourceUrl: photo.image_url,
+                                        target: 'projectGallery',
+                                        galleryIndex: idx,
+                                      })
+                                    }
+                                    className="rounded-full bg-slate-950/85 p-1.5 text-slate-200 hover:text-sky-300 cursor-pointer"
+                                    title="Edit / Crop"
+                                    aria-label="Edit photo"
+                                  >
+                                    <Crop className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = (projectForm.gallery ?? []).filter(
+                                        (_, i) => i !== idx,
+                                      );
+                                      setProjectForm({ ...projectForm, gallery: next });
+                                    }}
+                                    className="rounded-full bg-slate-950/85 p-1.5 text-slate-200 hover:text-rose-300 cursor-pointer"
+                                    title="Remove photo"
+                                    aria-label="Remove photo"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-900/50 px-3 py-2">
+                                <span className="text-[11px] text-slate-400">No image yet</span>
+                                <div className="flex items-center gap-1.5">
+                                  <label className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300 cursor-pointer">
+                                    <ImagePlus className="h-3 w-3" /> Upload
+                                    <input
+                                      type="file"
+                                      accept="image/jpeg,image/png,image/webp"
+                                      onChange={(e) => handleSelectImage(e, 'projectGallery', idx)}
+                                      disabled={uploadingGalleryImage}
+                                      className="sr-only"
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = (projectForm.gallery ?? []).filter(
+                                        (_, i) => i !== idx,
+                                      );
+                                      setProjectForm({ ...projectForm, gallery: next });
+                                    }}
+                                    className="rounded-full p-1 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                                    aria-label="Remove slot"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            <input
+                              className="w-full rounded-lg dark-input px-3 py-1.5 text-xs"
+                              value={photo.caption}
+                              onChange={(e) => {
+                                const next = [...(projectForm.gallery ?? [])];
+                                next[idx] = { ...next[idx], caption: e.target.value };
+                                setProjectForm({ ...projectForm, gallery: next });
+                              }}
+                              placeholder="Caption (e.g. Best Project — Lecturer Recognition)"
+                            />
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                className="w-full flex-1 rounded-lg dark-input px-3 py-1.5 text-[11px]"
+                                value={photo.image_url}
+                                onChange={(e) => {
+                                  const next = [...(projectForm.gallery ?? [])];
+                                  next[idx] = { ...next[idx], image_url: e.target.value };
+                                  setProjectForm({ ...projectForm, gallery: next });
+                                }}
+                                placeholder="Image URL"
+                              />
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => {
+                                  const next = [...(projectForm.gallery ?? [])];
+                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                  setProjectForm({ ...projectForm, gallery: next });
+                                }}
+                                className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-sky-400/50 disabled:opacity-35 cursor-pointer"
+                                title="Move up"
+                                aria-label="Move photo up"
+                              >
+                                <ArrowUp className="h-3 w-3" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === (projectForm.gallery ?? []).length - 1}
+                                onClick={() => {
+                                  const next = [...(projectForm.gallery ?? [])];
+                                  [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                  setProjectForm({ ...projectForm, gallery: next });
+                                }}
+                                className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-sky-400/50 disabled:opacity-35 cursor-pointer"
+                                title="Move down"
+                                aria-label="Move photo down"
+                              >
+                                <ArrowDown className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                     <label className="inline-flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
                       <input
@@ -940,7 +1265,7 @@ export function AdminDashboardPage({
                       </button>
                       <button
                         type="submit"
-                        disabled={saving}
+                        disabled={saving || uploadingProjectImage || uploadingGalleryImage}
                         className="inline-flex items-center gap-2 rounded-full bg-sky-400 px-5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300 disabled:opacity-60 cursor-pointer"
                       >
                         <Save className="h-3.5 w-3.5" />
@@ -1332,14 +1657,18 @@ export function AdminDashboardPage({
               ? 'Edit Profile Banner'
               : editorState?.target === 'project'
                 ? 'Edit Project Preview'
-                : 'Edit Activity Photo'
+                : editorState?.target === 'projectGallery'
+                  ? 'Edit Project Photo'
+                  : 'Edit Activity Photo'
         }
         defaultAspect={
           editorState?.target === 'avatar'
             ? '1:1'
             : editorState?.target === 'banner'
               ? '3:1'
-              : '16:9'
+              : editorState?.target === 'projectGallery'
+                ? '4:3'
+                : '16:9'
         }
         defaultFit="cover"
         defaultBackdrop="dark"

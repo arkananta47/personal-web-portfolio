@@ -33,6 +33,16 @@ export interface Profile {
 
 export type ProfilePayload = Omit<Profile, 'id' | 'updated_at'>;
 
+export interface ProjectLink {
+  label: string;
+  url: string;
+}
+
+export interface ProjectPhoto {
+  image_url: string;
+  caption: string;
+}
+
 export interface Project {
   id: number;
   flight_code: string;
@@ -45,7 +55,9 @@ export interface Project {
   tech_stack: string[];
   live_url: string;
   repo_url: string;
+  links: ProjectLink[];
   image_url: string;
+  gallery: ProjectPhoto[];
   featured: boolean;
   year: string;
   status: string;

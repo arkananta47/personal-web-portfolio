@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class LoginRequest(BaseModel):
@@ -53,6 +53,16 @@ class ProfileResponse(ProfileBase):
     updated_at: Optional[datetime] = None
 
 
+class ProjectLink(BaseModel):
+    label: str = Field(default="", max_length=80)
+    url: str = Field(min_length=1, max_length=500)
+
+
+class ProjectPhoto(BaseModel):
+    image_url: str = Field(min_length=1, max_length=500)
+    caption: str = Field(default="", max_length=240)
+
+
 class ProjectBase(BaseModel):
     flight_code: str = Field(default="", max_length=24)
     title: str = Field(min_length=1, max_length=160)
@@ -64,11 +74,18 @@ class ProjectBase(BaseModel):
     tech_stack: list[str] = Field(default_factory=list)
     live_url: str = Field(default="", max_length=500)
     repo_url: str = Field(default="", max_length=500)
+    links: list[ProjectLink] = Field(default_factory=list)
     image_url: str = Field(default="", max_length=500)
+    gallery: list[ProjectPhoto] = Field(default_factory=list)
     featured: bool = False
     year: str = Field(default="2026", max_length=12)
     status: str = Field(default="Completed", max_length=40)
     sort_order: int = 0
+
+    @field_validator("links", "gallery", mode="before")
+    @classmethod
+    def coerce_null_list(cls, value):
+        return [] if value is None else value
 
 
 class ProjectCreate(ProjectBase):
@@ -86,7 +103,9 @@ class ProjectUpdate(BaseModel):
     tech_stack: Optional[list[str]] = None
     live_url: Optional[str] = Field(default=None, max_length=500)
     repo_url: Optional[str] = Field(default=None, max_length=500)
+    links: Optional[list[ProjectLink]] = None
     image_url: Optional[str] = Field(default=None, max_length=500)
+    gallery: Optional[list[ProjectPhoto]] = None
     featured: Optional[bool] = None
     year: Optional[str] = Field(default=None, max_length=12)
     status: Optional[str] = Field(default=None, max_length=40)

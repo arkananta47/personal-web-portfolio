@@ -25,6 +25,8 @@ def ensure_schema_columns() -> None:
         ("activities", "image_url", "VARCHAR(500) DEFAULT ''"),
         ("activities", "view_count", "INTEGER NOT NULL DEFAULT 0"),
         ("projects", "view_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("projects", "links", "JSON DEFAULT '[]'"),
+        ("projects", "gallery", "JSON DEFAULT '[]'"),
         ("educations", "logo_url", "VARCHAR(500) DEFAULT ''"),
         ("experiences", "logo_url", "VARCHAR(500) DEFAULT ''"),
         ("experiences", "image_url", "VARCHAR(500) DEFAULT ''"),
